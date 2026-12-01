@@ -72,8 +72,8 @@ A URL is inspected and sent down the right flow:
 
 ## Reading a wall of agents
 
-Every lifecycle event writes the agent's state to a ledger and a log. `gwt sessions` and `gwt watch` turn that into a
-live view, and a tab retitles itself the moment an agent needs me. Three states carry the signal:
+Every lifecycle event reports the agent's state to the atrium board, which turns it into a live view of every
+agent. Three states carry the signal:
 
 - **thinking** (cyan): working.
 - **idle** (green): turn done.
@@ -93,8 +93,8 @@ monitoring reads. They run even though the agent is already a contained user, as
   `claude/hooks/pre-tool-use-hook.ps1`.
 - **Signed-push gate.** A pre-push hook rejects any pushed commit not signed by my key, scoped to only the commits the
   push actually introduces. See `githooks/pre-push`.
-- **State and tab telemetry.** Lifecycle hooks patch the session ledger, append to a state log, and retitle the tab so
-  `gwt watch` and the tab strip both stay current. See `claude/hooks/set-session-state.ps1`.
+- **State telemetry.** Lifecycle hooks call `atrium.exe hook`, so the atrium board stays current. See
+  `claude/settings.json`.
 
 ## Skills and specialist agents
 

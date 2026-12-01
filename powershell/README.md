@@ -6,7 +6,7 @@ day-to-day pieces work, start here:
 | File | What it is |
 | --- | --- |
 | `Microsoft.PowerShell_profile.ps1` | Clint's profile. Sets env vars, dot-sources the shared + feature scripts. |
-| `shared/common-tools.ps1` | Helpers shared by both users' profiles: `_TuiSelect`, the `gwt` wrapper, common `cd*` shortcuts, alias hygiene, `agent-log`, path toggles. No secrets. |
+| `shared/common-tools.ps1` | Helpers shared by both users' profiles: `_TuiSelect`, the `gwt` wrapper, common `cd*` shortcuts, alias hygiene, path toggles. No secrets. |
 | `wt-themes.ps1` + `wt-themes-rainbow.ps1` | Per-tab theming. See `docs/themes.md`. |
 | `claude-shell.ps1` | Spawns wt tabs running claude in a worktree; the window picker; theme-per-window mapping. |
 | `gwt-session-registry.ps1` | Reads / writes the session ledger and the spawn entrypoint `_InvokeGwtSpawn`. |

@@ -49,8 +49,8 @@ Why this shape:
 - clint stays the driver. One command from clint's own shell, no account switching and no separate login.
 - The agent lands where the work is: a specific worktree, in its own window and tab, themed and titled so clint
   can read agent state at a glance.
-- The session ledger plus lifecycle hooks let clint watch every agent with `gwt sessions` and `gwt watch`:
-  which worktree, which window, and whether it is thinking, idle, or waiting for input.
+- The session ledger lets `gwt sessions` show which worktree and window each agent runs in. The atrium board
+  shows whether it is thinking, idle, or waiting for input.
 
 One caveat: an elevated (Admin) clint shell reads a different `/savecred` vault, so run `gwt claude` from a normal
 shell. The state model is documented in `powershell/docs/gwt-states.md`.

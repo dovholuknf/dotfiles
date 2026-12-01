@@ -5,8 +5,6 @@ gets blocked at runtime.
 
 ## Shell
 
-- **Bash for one-off checks only.** No python or ruby to poke at things. Pure shell or skip it.
-- **No `cd /path && command`.** Run `cd /path` as its own command, then run the next one.
 - **No bare `find`.** Use glob patterns. (`fd` if available.)
 - **`gh api` calls must start with `gh api -X GET`.** The exception is the PR inline-comments endpoint.
 - **For multi-check validation blocks**, add echo banners and blank lines so the output is readable.

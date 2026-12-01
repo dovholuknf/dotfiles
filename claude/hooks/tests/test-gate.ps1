@@ -446,8 +446,8 @@ $cases = @(
     @{ cmd = "cd C:hub-repo${nl}git fetch hub";                     repo = 'hub';  expect = 'block' }
     @{ cmd = "cd `"FileSystem::$hubRepo`"${nl}git fetch hub";       repo = 'main'; expect = 'block'; tool = 'PowerShell' }
     @{ cmd = "cd (`"$hubRepo`")${nl}git fetch hub";                 repo = 'main'; expect = 'block'; tool = 'PowerShell' }
-    # the compound-cd rule still binds everything else
-    @{ cmd = "cd $hubRepo && git status";                           repo = 'main'; expect = 'block'; reason = '' }
+    # a directory change before a local git command is fine
+    @{ cmd = "cd $hubRepo && git status";                           repo = 'main'; expect = 'allow' }
 
     # --- aliases anywhere in the command, and in any repo it changes into ---
     @{ cmd = "echo hi${nl}git p origin main";                       repo = 'claude'; expect = 'block'; tool = 'PowerShell' }
@@ -523,15 +523,16 @@ $cases = @(
     @{ cmd = 'perl -e 1';                                           repo = 'claude'; expect = 'block'; reason = 'perl' }
     @{ cmd = 'ls | perl -ne print';                                 repo = 'claude'; expect = 'block' }
     @{ cmd = 'perldoc -f print';                                    repo = 'claude'; expect = 'allow' }
-    @{ cmd = 'python x.py';                                         repo = 'claude'; expect = 'block'; reason = 'python' }
-    @{ cmd = 'python3 -V';                                          repo = 'claude'; expect = 'block' }
-    @{ cmd = 'ls && python.exe -V';                                 repo = 'claude'; expect = 'block' }
-    @{ cmd = 'echo $PYTHONPATH';                                    repo = 'claude'; expect = 'allow' }
+    @{ cmd = 'python x.py';                                         repo = 'claude'; expect = 'allow' }
+    @{ cmd = 'ls && python.exe -V';                                 repo = 'claude'; expect = 'allow' }
+    @{ cmd = 'cat x.json | python -c "import json"';               repo = 'claude'; expect = 'allow' }
+    @{ cmd = 'pip install requests';                                repo = 'claude'; expect = 'block'; reason = 'pip install' }
+    @{ cmd = 'ls && pip3 install --user requests';                  repo = 'claude'; expect = 'block'; reason = 'pip install' }
+    @{ cmd = 'python -m pip install requests';                      repo = 'claude'; expect = 'block'; reason = 'pip install' }
+    @{ cmd = 'pip list';                                            repo = 'claude'; expect = 'allow' }
     @{ cmd = 'python -m venv build.claude/venv';                    repo = 'claude'; expect = 'allow' }
-    @{ cmd = 'python -m venv --clear /d/git/x/build.claude/venv';   repo = 'claude'; expect = 'allow' }
     @{ cmd = 'build.claude/venv/Scripts/python.exe -m pip install openziti'; repo = 'claude'; expect = 'allow' }
-    @{ cmd = 'python -m venv build.claude/venv && python x.py';     repo = 'claude'; expect = 'block'; reason = 'python' }
-    @{ cmd = 'python -m venv /tmp/venv';                            repo = 'claude'; expect = 'block'; reason = 'python' }
+    @{ cmd = 'build.claude/venv/Scripts/pip.exe install openziti';  repo = 'claude'; expect = 'allow' }
 
     # --- docker env goes through flags, not an inline prefix ---
     @{ cmd = 'FOO=bar docker run x';                                repo = 'claude'; expect = 'block'; reason = 'inline env' }

@@ -13,14 +13,9 @@ Personal Windows dev setup. PowerShell 7 + Go on Windows. The non-obvious pieces
 - `powershell/shared/common-tools.ps1` -- shared helpers dot-sourced by two users' pwsh profiles.
   Contains `_TuiSelect`, the canonical list picker (see "List pickers" below -- this is load-bearing).
 - `claude/hooks/` -- claude-code PreToolUse / SessionStart / SessionEnd / Notification hooks.
-  Symlinked into `~/.claude/hooks/`. Three of them matter:
-  - `pre-tool-use-hook.ps1` -- blocks shell footguns (compound `cd ... &&`, bare `find`, malformed
-    `gh api`, inline-env-prefixed docker).
-  - `set-session-state.ps1` -- writes lifecycle transitions to `$env:WORKTREE_ROOT\watch\state.log`
-    and patches a `State` field on the per-session JSON ledger.
-  - `atrium-perm-hook.ps1` -- when an `.mcp.json` referencing `atrium-agent` is in cwd or any
-    ancestor, routes Bash/Write/Edit permission requests to my private agent hub instead of the
-    default in-tab UI.
+  Symlinked into `~/.claude/hooks/`. The one that matters is `pre-tool-use-hook.ps1`. It
+  blocks shell footguns (bare `find`, malformed `gh api`, inline-env-prefixed docker). Session state and permission gating go through `atrium.exe hook`, wired in
+  `claude/settings.json`.
 
 There's a sibling repo (atrium) that the hooks above talk to. If a question is about multi-agent
 orchestration, look there. dotfiles owns the hooks; atrium owns the broker.
@@ -37,7 +32,7 @@ The vars you'll see:
 | `DOTFILES` | `$GH_ROOT\dovholuknf\dotfiles` | This repo. |
 | `DOTFILES_PWSH` | `$DOTFILES\powershell` | All the pwsh content. |
 | `ON_PATH` | `$DOTFILES_PWSH\onpath` | Scripts on `$env:PATH`. |
-| `WORKTREE_ROOT` | `D:\worktrees` | Where `gwt new` creates worktrees and where session JSONs / state.log live. |
+| `WORKTREE_ROOT` | `D:\worktrees` | Where `gwt new` creates worktrees and where session JSONs live. |
 
 If you find yourself writing a literal `D:\worktrees\...` or `D:\git\...` in code that doesn't already
 have an env-var fallback, that's a regression. There are a few intentional ones (comments, demo

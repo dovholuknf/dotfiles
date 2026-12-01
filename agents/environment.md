@@ -54,7 +54,6 @@ except as a fallback default inside `if (-not $env:X) { ... }`.
 - **MCP over HTTP/stdio** for inter-agent IPC. File-based IPC is fine for simple cases. Cross-machine
   agent traffic should go through OpenZiti / A2A; do NOT homegrow auth or network identity into a
   single-machine agent tool.
-- **No Python / Ruby for one-off shell tasks.** Pure shell or skip it.
 
 ## Personal tooling I expect you to know about
 
@@ -63,12 +62,11 @@ These exist in my dotfiles and influence how you work in this environment:
 - **`gwt`** -- a worktree manager. Pronounced "git worktree". State machine over `git worktree list`
   with a session ledger and claude-code lifecycle hook integration. Source:
   `powershell/onpath/git-worktree.ps1`. See `dotfiles.md` for the per-repo addendum.
-- **Atrium** -- a sibling repo at `D:\git\github\dovholuknf\atrium`. Multi-agent broker; claude-code
-  sessions register as MCP agents and POST to a Bubble Tea hub for human prompts. Permission gating
-  routes through it.
-- **Claude-code hooks** -- under `dotfiles/claude/hooks/`. Symlinked into `~/.claude/hooks/`. Three
-  matter: `pre-tool-use-hook.ps1` (footguns), `set-session-state.ps1` (lifecycle log),
-  `atrium-perm-hook.ps1` (permission gating into atrium).
+- **Atrium** -- public repo [dovholuknf/atrium](https://github.com/dovholuknf/atrium), cloned at
+  `D:\git\github\dovholuknf\atrium`. It runs every agent session and shows them on one web board.
+  Permission gating and session state route through it. My setup assumes it.
+- **Claude-code hooks** -- under `dotfiles/claude/hooks/`. Symlinked into `~/.claude/hooks/`. The gate
+  is `pre-tool-use-hook.ps1` (footguns). Session state and permission gating go through `atrium.exe hook`.
 - **`_TuiSelect`** -- in `powershell/shared/common-tools.ps1`. The canonical list picker. Don't
   hand-roll another one.
 

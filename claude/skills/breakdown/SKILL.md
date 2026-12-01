@@ -41,7 +41,7 @@ single step, stop, and wait for the user to tell you they finished it before you
 - When a step is a command to run, put it on its own line in a fenced code block under the step prose.
 - If a single step needs several commands run in sequence, use ONE fenced block with the commands back
   to back and inline `# ...` comments, not multiple blocks.
-- Never chain with `;`, never `cd /path && cmd`, never suggest mutating git commands (the user runs
+- Never chain with `;`, never suggest mutating git commands (the user runs
   those). Hand over the command; do not run it.
 
 ## When to push back instead

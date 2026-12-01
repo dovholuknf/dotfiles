@@ -73,8 +73,8 @@ if ($json.tool_name -in @('Task', 'Agent')) {
     #
     # READ-ONLY HELPERS ARE EXEMPT. Explore and Plan spawn no board card and mutate nothing;
     # a doer using one to read the codebase is not the ephemeral-work problem this guards
-    # against. They pass through even when the guard is on. log-subagent.ps1 still records the
-    # start (type + description = the why) into state.log, so every one is visible in agent-log.
+    # against. They pass through even when the guard is on. atrium's subagent-start hook still
+    # records each one on the board.
     # clint's decision 2026-09-21: allow read-only subagents inside doers, keep redirecting the rest.
     # web-fetch is exempt too: it is read-only and only stands in for WebFetch. clint's decision 2026-11-10.
     #
@@ -229,7 +229,6 @@ if ($json.tool_input.command) {
     #    space, '.', '-', slashes and a drive colon: no '$' or backtick (expansion), no '*?[]'
     #    (Set-Location and bash glob), no '~', and no leading '-' ('cd -' is the last dir). A
     #    relative path must start with './' or '../', so bash's CDPATH cannot redirect it.
-    $hubCdOk = $false
     if ($cmd -match ('\bgit\s+' + $gOpt + '(push|pull|fetch)\b')) {
         $hubCmd = $cmd
         $hubCwd = $gitCwd
@@ -241,7 +240,6 @@ if ($json.tool_input.command) {
             $dir = "$($Matches[1])$($Matches[2])$($Matches[3])"
             $hubCmd = $Matches[4]
             $hubCwd = $null
-            $hubCdOk = $true
             # The Bash tool's spelling of a drive path: /d/git/x is D:/git/x.
             if ($dir -match '^/([A-Za-z])(/.*)?$') { $dir = "$($Matches[1]):$($Matches[2])/" }
             $safe = ($dir -match '^[\w .\\/:-]+$') -and
@@ -373,14 +371,6 @@ if ($json.tool_input.command) {
         }
     }
 
-    if (-not $hubCdOk -and $cmd -match '(^|;|\n)\s*cd\s+\S.*&&') {
-        @{
-            decision = "block"
-            reason   = "Do not use compound 'cd /path && command' patterns. Run 'cd /path' as a standalone command first, then run subsequent commands without cd prefixes."
-        } | ConvertTo-Json -Compress
-        exit 0
-    }
-
 	# -cmatch: '-C' (a directory) and '-c' (a config value) differ only by case, and -match ignores case.
 	if ($cmd -cmatch '(^|;|\n)\s*(?i:git)\s+((?:-C\s+\S+)|(?i:.*--git-dir=\S+))') {
 		@{
@@ -435,16 +425,12 @@ if ($json.tool_input.command) {
 		exit 0
 	}
 
-	# No python by default. Matches python / python3 / python.exe invoked as the command
-	# (start, or after a pipe/compound), not 'python' inside a path or words like
-	# 'pythonpath'. A nudge, not an absolute: rework in bash/pwsh, or ask if it's truly needed.
-	# Python in a venv under build.claude/ needs no ask: 'python -m venv <...>build.claude/<dir>' passes, and the
-	# venv's own interpreter, called by path, never matches the bare-command pattern.
-	$pyCmd = $cmd -replace 'python3?(?:\.exe)?\s+-m\s+venv\s+(?:-\S+\s+)*["'']?[^\s;|&"'']*build\.claude[\\/][^\s;|&]*', 'venv-ok'
-	if ($pyCmd -match '(^|;|\||\n|&&)\s*python3?(\.exe)?\b') {
+	# Bare python is fine. Global pip installs are not: they land in the claude account's shared Python312
+	# site-packages and outlive the task. Install into a venv under build.claude/ and call its pip by path.
+	if ($cmd -match '(^|;|\||\n|&&)\s*(pip3?(\.exe)?|python3?(\.exe)?\s+-m\s+pip)\s+install\b') {
 		@{
 			decision = "block"
-			reason   = "Do not use bare python unless bash or PowerShell cannot solve the problem. If python is needed, use a venv under build.claude/ without asking: 'python -m venv build.claude/venv', then call build.claude/venv/Scripts/python.exe (bin/python on linux) and its pip by path. Activating the venv and calling bare 'python' is still blocked."
+			reason   = "Do not pip install into the global Python. Use a venv under build.claude/ without asking: 'python -m venv build.claude/venv', then call build.claude/venv/Scripts/pip.exe (bin/pip on linux) by path."
 		} | ConvertTo-Json -Compress
 		exit 0
 	}

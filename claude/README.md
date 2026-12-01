@@ -2,15 +2,18 @@
 
 claude-code configuration tracked in version control. Symlinked into `~/.claude/` so changes are committable.
 
+It assumes [atrium](https://github.com/dovholuknf/atrium) runs every session. `settings.json` calls
+`C:/Users/claude/.atrium/bin/atrium.exe` on every hook event (see "Hook flow" below). Without atrium installed, each of
+those hooks errors.
+
 ## Layout
 
 ```
 claude/
   hooks/
     pre-tool-use-hook.ps1     # the gatekeeper: blocks a handful of footguns
-    set-session-state.ps1     # patches the session ledger with thinking/idle/needs-input
-    set-tab-title.ps1         # sets the wt tab title to "needs input" while claude waits
-    session-bootstrap.ps1     # tiny dispatcher invoked by SessionStart / SessionEnd
+    filler-guard.ps1          # UserPromptSubmit check for filler phrasing
+    hook-timing.ps1           # dot-sourced by hooks, logs a run over 5s
   agents/
     persona.md                # claude-code subagent that reads the agents/ pack at runtime
                               # symlinked into ~/.claude/agents/persona.md
@@ -32,66 +35,30 @@ After that, edits to either side resolve through the link. `git status` in the d
 
 ## Hook flow
 
-`settings.json` wires these events:
+`settings.json` wires these events. Every `atrium.exe` hook reports to the atrium board, which tracks session and turn
+state.
 
 | Event | Hooks fired |
 | --- | --- |
-| `PreToolUse` (every tool call) | `pre-tool-use-hook.ps1` |
-| `UserPromptSubmit` | `set-session-state.ps1 -State thinking` |
-| `Stop` | sound + `set-session-state.ps1 -State idle` |
-| `Notification` (permission_prompt) | sound + `set-session-state.ps1 -State needs-input` + `set-tab-title.ps1 -Title "‼️ needs input"` |
-| `Notification` (elicitation_dialog) | sound + `set-session-state.ps1 -State needs-input` + `set-tab-title.ps1 -Title "‼️ needs input"` |
-| `PermissionRequest` | sound |
-| `SessionStart` | (1) `session-bootstrap.ps1 -Phase start` -> `_RegisterOrClaimClaudeSession` registers / claims the entry, stamps `ClaudeSessionId`. (2) `set-session-state.ps1 -FromPayloadSource` reads claude's `source` field (`startup` / `resume` / `clear` / `compact`) and writes a matching `state.log` line plus patches `State` on the JSON. |
-| `SessionEnd` | (1) `set-session-state.ps1 -State ended` writes the `ended` line to `state.log` and patches `State='ended'`. (2) `session-bootstrap.ps1 -Phase end` -> `_UnregisterClaudeSession` zeros the Pid. |
+| `PreToolUse` (every tool call) | `atrium.exe hook --event permission`, `pre-tool-use-hook.ps1`, `atrium.exe hook --event tool-start` |
+| `PostToolUse` / `PostToolUseFailure` | `atrium.exe hook --event tool-end` / `tool-failed` (async) |
+| `UserPromptSubmit` | `filler-guard.ps1`, `atrium.exe hook --event prompt`, `clint.exe rw` |
+| `Stop` | `atrium.exe turn --event end` |
+| `Notification` | `atrium.exe hook --event notification` |
+| `SessionStart` / `SessionEnd` | `atrium.exe session --event start` / `end` |
+| `SubagentStart` / `SubagentStop` | `atrium.exe hook --event subagent-start` / `subagent-end` |
+| `PreCompact` | `atrium.exe session --event compact` |
 
 ## What `pre-tool-use-hook.ps1` blocks
 
 On `Bash` tool calls, the hook emits `{decision: "block", reason: "..."}` for:
 
-- `cd /path && command` compounds. Run `cd` as a standalone command first.
-- `git -C <path>` or `git --git-dir=<path>`. Same fix: `cd` first.
+- `git -C <path>` or `git --git-dir=<path>`. Run `cd` first.
 - bare `find ...`. Use glob patterns.
 - `gh api` that does not start with `gh api -X GET`. The only exception is the PR inline-comments endpoint.
 - inline env-prefixed docker: `FOO=bar docker ...`. Pass env via `docker run -e VAR=val`, a compose block, or
   `--env-file`. Allows `sudo docker`, `time docker`, `docker run -e FOO=bar` and other prefixes that are not
   bash variable assignments.
-
-## Session-state tracking
-
-The state model exists so a single pane of glass (`gwt sessions` + `gwt watch`) can show what every claude-code
-instance is doing across many wt tabs.
-
-1. On `SessionStart`:
-   - `session-bootstrap.ps1` runs `_RegisterOrClaimClaudeSession`, which reads the hook payload from stdin,
-     extracts `session_id`, and stashes it as `ClaudeSessionId` on the matching ledger entry in
-     `<WORKTREE_ROOT>\sessions\<guid>.json`.
-   - `set-session-state.ps1 -FromPayloadSource` reads the same payload's `source` field (one of `startup`,
-     `resume`, `clear`, `compact`) and writes a matching line to `<WORKTREE_ROOT>\watch\state.log`. Also patches
-     `State` on the JSON to that source value (gets overwritten by the next `UserPromptSubmit`).
-2. On `UserPromptSubmit`, `Stop`, and the two `Notification` matchers, `set-session-state.ps1` reads
-   `session_id` from stdin, finds the ledger entry with that `ClaudeSessionId`, patches `State` +
-   `LastStateChange`, and appends a line to `state.log`.
-3. On `SessionEnd`:
-   - `set-session-state.ps1 -State ended` writes an `ended` line to `state.log` and patches `State='ended'`.
-   - `session-bootstrap.ps1 -Phase end` runs `_UnregisterClaudeSession` which zeroes the Pid (the entry stays
-     so `gwt sessions` can still see it tagged `[ENDED]`).
-4. `gwt sessions` reads `State` + `Pid` + path-on-disk and renders the lifecycle tag (`[ACTIVE]`, `[ENDED]`,
-   `[PAUSED]`, `[STALE]`, `[SAVED]`) plus a sub-tag (`[THINK]`, `[ idle]`, `[INPUT]` in magenta) for ALIVE
-   entries. See `powershell/docs/gwt-states.md` for the full state machine.
-
-`State` only updates the JSON for ALIVE entries (plus the one-shot `ended` write on SessionEnd). PAUSED / STALE
-entries show no state sub-tag.
-
-## Tab-title "needs input" marker
-
-`set-tab-title.ps1` flips the Windows Terminal tab title to `‼️ needs input` on the two `Notification` matchers, so a
-waiting session is visible in the tab bar (above the scroll region, unlike anything you could print). The catch: a
-hook's stdout is captured by claude-code for the hook JSON protocol, so writing an OSC title sequence there never
-reaches the terminal. The hook instead reaches the tab via the Win32 console API: `FreeConsole`, then
-`AttachConsole(ATTACH_PARENT_PROCESS)` to attach to the parent (claude / node) process that owns the wt ConPTY, then
-`SetConsoleTitleW`. claude re-sets the title on its next render, so the marker naturally clears when claude resumes.
-That is the right window: it shows only while claude is actually waiting on you.
 
 ## Adding a new hook
 

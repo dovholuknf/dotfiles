@@ -34,7 +34,7 @@ Windows-specific bits.
 - `~/.claude/agents`, `~/.claude/skills`, `~/.claude/hooks`, `settings.json` and `CLAUDE.md` are symlinks into the
   dotfiles repo, so the config is version-controlled and the agent edits tracked files, not a home-dir copy.
 - A `PreToolUse` hook (`claude/hooks/pre-tool-use-hook.ps1`) blocks shell shapes I never want an agent to run
-  (`cd ... &&` chains, `git -C`, bare `find`, and others). Each rule's reason is in
+  (`git -C`, bare `find`, and others). Each rule's reason is in
   `claude/hooks/docs/gate-decisions.md`. Wiring: `claude/README.md`.
 - The agent never commits or pushes. It surfaces the git commands and I run them.
 - I run many sessions at once through a private orchestrator called atrium. The review-panel skill launches reviewers

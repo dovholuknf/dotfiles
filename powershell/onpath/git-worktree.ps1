@@ -88,7 +88,6 @@ param(
     [switch]$ByTabs,        # 'sessions restore': force the .tabs-layout mode (default; skips the picker)
     [switch]$BySessions,    # 'sessions restore': force the open-order + window-prompt mode (skips the picker)
     [switch]$ExcludeActive, # 'sessions restore': drop currently-running sessions from the set (default: include them)
-    [int]$Tail = 20,        # 'watch': how many lines of state.log to show before waiting
     [switch]$WithSize,      # 'summary': also walk each worktree for byte totals (slow)
     [string]$Origin,        # internal: the original gwt command that started a worktree, threaded through
                             # the 'new' forwards (advisory/zendesk/issue) so the durable history logs the
@@ -5166,23 +5165,6 @@ switch ($Command) {
         }
     }
 
-    'watch' {
-        # Tail the per-session state log written by the claude-code hooks.
-        # Each line: <iso-ts>  <state>  <branch>  @ <path>
-        # Blocks; Ctrl-C to exit. -Tail <n> controls how many existing lines
-        # to print before following (default 20).
-        $watchDir = "$script:WtRoot\watch"
-        $logFile  = Join-Path $watchDir 'state.log'
-        if (-not (Test-Path $logFile)) {
-            [System.IO.Directory]::CreateDirectory($watchDir) | Out-Null
-            Write-Color "no state log yet at $logFile -- waiting for first transition" DarkGray
-            New-Item -Path $logFile -ItemType File -Force | Out-Null
-        } else {
-            Write-Color "tailing $logFile (Ctrl-C to exit)" DarkGray
-        }
-        Get-Content -Path $logFile -Tail $Tail -Wait
-        return
-    }
     { $_ -in 'ls','list' } {
         # Lists git worktrees for the current repo (MAIN + ACTIVE + PRUNE etc).
         # Sessions are shown via 'gwt sessions' -- they're a different lens.
@@ -6068,7 +6050,6 @@ switch ($Command) {
             $m = if ($ok) { try { & $Metric } catch { '' } } else { '' }
             if ($m) { Write-Host "   $m" -ForegroundColor White } else { Write-Host '' }
         }
-        $watch  = Join-Path $script:WtRoot 'watch'
         $winDir = Join-Path $script:WtRoot 'windows'
         $histWt = Join-Path $script:WtRoot 'history'
         $gwtDir = Join-Path $HOME '.gwt'
@@ -6083,8 +6064,6 @@ switch ($Command) {
         Write-Color "operational state  (under WORKTREE_ROOT -- recoverable if lost)" Cyan
         _StatRow 'sessions'    $script:SessionDir                    { '{0} ledger entries' -f @(Get-ChildItem $script:SessionDir -Filter '*.json' -ErrorAction SilentlyContinue).Count }
         _StatRow 'windows'     $winDir                               { '{0} .tabs files'    -f @(Get-ChildItem $winDir -Filter '*.tabs' -ErrorAction SilentlyContinue).Count }
-        _StatRow 'state.log'   (Join-Path $watch 'state.log')        { '{0:N0} KB'          -f ((Get-Item (Join-Path $watch 'state.log')).Length / 1KB) }
-        _StatRow 'layout-hist' (Join-Path $watch 'layout-history.jsonl') { '{0} snapshots'  -f @(Get-Content (Join-Path $watch 'layout-history.jsonl') -ErrorAction SilentlyContinue).Count }
         _StatRow 'recaps'      $histWt                               { '{0} recap files'    -f @(Get-ChildItem $histWt -Filter '*.md' -ErrorAction SilentlyContinue).Count }
         Write-Host ""
 

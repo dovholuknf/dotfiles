@@ -47,7 +47,8 @@ function update-path {
         [switch]$Remove,
         [switch]$First
     )
-    $value = (Get-Item -Path "Env:$EnvVarName").Value
+    $value = (Get-Item -Path "Env:$EnvVarName" -ErrorAction SilentlyContinue).Value
+    if (-not $value) { return }   # this machine does not set it
     if ($Remove) {
         $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -ne $value }) -join ';'
     } else {
@@ -445,6 +446,7 @@ function remove-python {
 function add-docker {
     update-path -EnvVarName DOCKER_DEFAULT -First
     # Point at WSL/Ubuntu dockerd via TCP rather than the Docker-Desktop named pipe.
+    if (-not (Get-Command docker -CommandType Application -ErrorAction SilentlyContinue)) { return }
     $env:DOCKER_HOST = "tcp://127.0.0.1:2375"
     Write-Host "docker -> $env:DOCKER_HOST" -ForegroundColor Green
     $null = & docker ps 2>&1
@@ -1082,63 +1084,4 @@ Set-Alias -Name vi -Value 'vim.exe'
 # Ctrl+d: delete char, or exit on empty line (both users want this).
 if (Get-Command Set-PSReadLineKeyHandler -ErrorAction SilentlyContinue) {
     Set-PSReadLineKeyHandler -Key Ctrl+d -Function DeleteCharOrExit
-}
-
-function agent-log {
-    # Live-tail gwt session states, showing only the two that matter:
-    #   needs-input -> an agent is waiting on you      (yellow, "NEEDS YOU")
-    #   idle        -> an agent finished its turn       (green,  "done")
-    # All other transitions (thinking/startup/resume/...) are suppressed.
-    # Each row shows: time  TAG  [terminal-group]  branch  @ path
-    # The terminal group (wt WindowName) isn't in the log, so we look it up from
-    # the session ledger by matching the worktree path. Ctrl-C to stop.
-    $root    = if ($env:WORKTREE_ROOT) { $env:WORKTREE_ROOT } else { 'D:\worktrees' }
-    $log     = Join-Path $root 'watch\state.log'
-    $sessDir = Join-Path $root 'sessions'
-    if (-not (Test-Path $log)) { Write-Host "no state log at $log" -ForegroundColor DarkGray; return }
-
-    function _WindowForPath([string]$p) {
-        if (-not (Test-Path $sessDir)) { return $null }
-        $norm = ($p -replace '/', '\').TrimEnd('\').ToLower()
-        foreach ($f in Get-ChildItem $sessDir -Filter '*.json' -ErrorAction SilentlyContinue) {
-            try {
-                $e = Get-Content $f.FullName -Raw | ConvertFrom-Json
-                if ($e.WorktreePath -and ((($e.WorktreePath -replace '/', '\').TrimEnd('\').ToLower()) -eq $norm)) {
-                    return $e.WindowName
-                }
-            } catch {}
-        }
-        return $null
-    }
-
-    Get-Content $log -Wait -Tail 50 | ForEach-Object {
-        if ($_ -notmatch '^(?<ts>\S+)\s+(?<state>\S+)\s+(?<branch>.+?)\s+@\s+(?<path>.+)$') { return }
-        $state = $Matches.state
-        if ($state -notin @('needs-input','idle','thinking','subagent','sub-done')) { return }
-        $time   = try { [datetime]::Parse($Matches.ts).ToString('HH:mm:ss') } catch { $Matches.ts }
-        $branch = $Matches.branch.Trim()
-        $path   = $Matches.path.Trim()
-        # Log sometimes records '(unknown)' for the branch -- fall back to the
-        # worktree dir's leaf name, which is what the branch usually is anyway.
-        if ($branch -in @('(unknown)','') ) { $branch = Split-Path $path -Leaf }
-        $group  = _WindowForPath $path
-        $grpTag = if ($group) { "[$group]" } else { '[?]' }
-        # tags padded to equal width so columns stay aligned
-        $tag    = switch ($state) {
-            'needs-input' { 'NEEDS YOU' }
-            'thinking'    { 'thinking ' }
-            'subagent'    { 'SUBAGENT ' }
-            'sub-done'    { 'sub done ' }
-            default       { 'done     ' }
-        }
-        $color  = switch ($state) {
-            'needs-input' { 'Yellow' }
-            'thinking'    { 'Cyan' }
-            'subagent'    { 'Magenta' }
-            'sub-done'    { 'DarkMagenta' }
-            default       { 'Green' }
-        }
-        Write-Host ("{0}  {1}  {2}  {3}  @ {4}" -f `
-            $time, $tag, $grpTag.PadRight(20), $branch.PadRight(28), $path) -ForegroundColor $color
-    }
 }

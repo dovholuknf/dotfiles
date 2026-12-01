@@ -69,6 +69,7 @@ Open questions before reconciling:
 1. Is `atrium.exe hook` meant to REPLACE the pwsh atrium hooks (`atrium-perm-hook.ps1`,
    `atrium-session-hook.ps1`, `log-subagent.ps1`)? Today both run, so atrium gets double-reported and
    every tool call spawns extra processes. If yes, the reconcile retires the redundant .ps1 atrium hooks.
+   RESOLVED 2026-12-01: yes. The pwsh atrium, session-state, and subagent-log hooks are deleted.
 2. Perf: `tool-start` + `tool-end` fire on EVERY tool call = 2 `atrium.exe` spawns per tool. Measure its
    cold start before committing it; this is the same per-call tax that made SessionStart slow.
 3. Hardcoded path: `D:/git/github/dovholuknf/atrium/build.claude/atrium.exe` violates the repo's

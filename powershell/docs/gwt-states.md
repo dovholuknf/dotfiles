@@ -8,9 +8,9 @@ Two state machines live in gwt and they're independent:
 
 1. **Worktree state** -- what `gwt list` / `gwt prune` care about. Driven by git: branch
    has commits, has upstream, working tree dirty, etc. See "worktree states" below.
-2. **Session state** -- what `gwt sessions` cares about. Driven by claude-code hooks
-   writing to the session ledger (`$env:WORKTREE_ROOT\sessions\<id>.json`) and the
-   transition log (`$env:WORKTREE_ROOT\watch\state.log`). See "session states" below.
+2. **Session state** -- what `gwt sessions` cares about. Driven by the session ledger
+   (`$env:WORKTREE_ROOT\sessions\<id>.json`) that gwt-launched shells register into.
+   See "session states" below.
 
 ## worktree states
 
@@ -112,10 +112,9 @@ visible across DIRTY / UNTRACKED-ONLY / PRUNE / ACTIVE-REMOTE-GONE rows.
 
 ## session states
 
-Driven by claude-code lifecycle hooks (see `claude/README.md` for the hook wiring).
-Each session has a JSON entry at `$env:WORKTREE_ROOT\sessions\<id>.json`; every transition
-also appends one line to `$env:WORKTREE_ROOT\watch\state.log` so `gwt watch` and any other
-log tail can observe it.
+Each gwt-launched session has a JSON entry at `$env:WORKTREE_ROOT\sessions\<id>.json`. The shell
+patches in its Pid at startup. The claude-code hooks that used to patch `State` are gone: live turn
+state is on the atrium board now.
 
 ### lifecycle buckets (what `gwt sessions` displays)
 

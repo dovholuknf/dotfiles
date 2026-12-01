@@ -5,15 +5,17 @@ Personal Windows dev setup. PowerShell 7 profile, claude-code hooks, and a workt
 This repo is opinionated and one-user-shaped. It is published in case any of the patterns are useful, not as a
 turn-key install.
 
+The claude-code half assumes [atrium](https://github.com/dovholuknf/atrium) runs every session. `claude/settings.json`
+calls `atrium.exe` on every hook event, so copy it only if you run atrium too, or strip the `atrium.exe` hooks first.
+
 ## Highlights
 
 - **`gwt`** -- a PowerShell wrapper around `git worktree` that handles cloning, new-branch worktree creation, listing
   with a real state machine (MAIN / ACTIVE / DIRTY / PRUNE / ORPHAN / etc), pruning, and a session ledger that tracks
   every claude-code instance launched into a worktree. See `powershell/docs/gwt-states.md`.
-- **claude-code hooks** -- `claude/hooks/pre-tool-use-hook.ps1` blocks a handful of footguns (compound `cd ... &&`,
-  `git -C`, bare `find`, malformed `gh api`, inline env-prefixed docker). The
-  `set-session-state.ps1` hook tags each session as `thinking` / `idle` / `needs-input` so `gwt sessions` can show
-  what's actually busy across many parallel instances.
+- **claude-code hooks** -- `claude/hooks/pre-tool-use-hook.ps1` blocks a handful of footguns (`git -C`, bare
+  `find`, malformed `gh api`, inline env-prefixed docker). Session state and permission gating go through
+  `atrium.exe hook`, so the atrium board shows what is busy across many parallel instances.
 - **Shared profile** -- `powershell/shared/common-tools.ps1` is dot-sourced by two users' pwsh profiles so PATH
   helpers, add-/remove-tool functions, and a TUI selector are written once.
 
