@@ -27,7 +27,7 @@ if ($Path -notmatch '^[A-Za-z]:\\$') {
     $Path = $Path.TrimEnd('\')
 }
 
-# warn if the root itself is a reparse point — walking through it double-counts whatever
+# warn if the root itself is a reparse point: walking through it double-counts whatever
 # lives at the link target, which is almost never what the user wants.
 try {
     $rootInfo = [System.IO.DirectoryInfo]::new($Path)
@@ -186,6 +186,6 @@ $display | Format-Table -AutoSize
 
 if ($script:skippedPaths.Count -gt 0) {
     Write-Host ""
-    Write-Host ("skipped {0} path(s) — access denied or unreadable:" -f $script:skippedPaths.Count) -ForegroundColor DarkYellow
+    Write-Host ("skipped {0} path(s), access denied or unreadable:" -f $script:skippedPaths.Count) -ForegroundColor DarkYellow
     $script:skippedPaths | Sort-Object | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkYellow }
 }

@@ -11,6 +11,16 @@ if ! git rev-parse --verify --quiet "$src^{commit}" > /dev/null; then
 fi
 cd "$(git rev-parse --show-toplevel)"
 
+# Landing onto main usually means the shell never reached the worktree (for example a failed gwt new).
+cur=$(git symbolic-ref --quiet --short HEAD || true)
+if [[ $cur == main || $cur == master ]]; then
+  read -r -p "WARNING: you are on $cur, not a worktree branch. Copy $src onto $cur anyway? (y/N) " ans < /dev/tty || ans=
+  if [[ $ans != [Yy] ]]; then
+    echo "stopped, nothing copied" >&2
+    exit 1
+  fi
+fi
+
 # Copy into the index and the files, then unstage: changed files show as modified, files <branch> deleted are deleted,
 # and files <branch> added show as untracked.
 git restore --source="$src" --staged --worktree :/

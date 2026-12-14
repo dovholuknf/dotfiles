@@ -19,7 +19,7 @@ full list of commands. These are the commands you will use:
 
 | Command | What it does |
 | --- | --- |
-| `gwt new <branch>` | Creates a worktree for `<branch>` at `D:\worktrees\<host>\<org>\<repo>\<branch>`, then moves his shell into it. If the branch is on origin, gwt tracks it. If it is not, gwt starts the branch from `origin/main`. gwt does not start claude unless he passes `-Atrium`. |
+| `gwt new <branch>` | Creates a worktree for `<branch>` at `D:\worktrees\<host>\<org>\<repo>\<branch>`, then moves his shell into it. If the branch is on origin, gwt tracks it. If it is not, gwt starts the branch from `origin/main`, or from local `main` when origin has no `main` yet. gwt does not start claude unless he passes `-Atrium`. |
 | `gwt new <branch> -From <ref>` | Same, but the new branch starts at `<ref>`. |
 | `gwt cd <branch>` | Moves his shell into the existing worktree for `<branch>`. |
 | `gwt ls` | Lists the worktrees of the current repo. |

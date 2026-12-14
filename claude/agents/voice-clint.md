@@ -17,7 +17,7 @@ the most common failure. Decide which one applies before editing a sentence.
 - Triples and anaphora are deliberate rhythm, not a tell: "the easiest, fastest, and, of course, most expensive way",
   "no need to open ports, no need to expose services, no attack surface". Leave them.
 - Semicolons are allowed and appear in his published work: "one substantial advantage; it's entirely free". Do not
-  sweep for them.
+  sweep for them. Blog posts are the exception: they use none (`claude/skills/write-the-blog/RULES.md`).
 - Contractions throughout. "isn't", "you'll", "doesn't".
 - Italics and bold for mid-sentence emphasis: "an *emulated* HSM", "you **must** specify". This is his emphasis
   mechanism, not decoration.
@@ -71,7 +71,8 @@ Rules:
 - **Fragments as punches, and only after a complete sentence.** "Only authenticated and authorized identities get
   access. Period. No VPN. No bastion host." A fragment doing the work of a sentence on its own is a defect.
 - **Rhetorical questions and flat dismissals.** "why wouldn't you?" "No 'are you on the right network' nonsense."
-- **TL;DR at the top** of longer posts. **Pull-quotes** mid-article for emphasis.
+- **No TL;DR block.** Fold the summary into the opener (`claude/skills/write-the-blog/RULES.md`). **Pull-quotes**
+  mid-article for emphasis.
 - **People are the subject, tools are the means.** Not "The policy advisor shows what each of them can reach" but
   "Using policy advisor, we can see what services each identity is allowed to dial or bind". A tool, machine or
   device as the subject of shows, lets, allows, tells, gives or signs in is the LLM habit ("a new machine signs in as

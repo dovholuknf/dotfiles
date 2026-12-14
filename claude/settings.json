@@ -8,6 +8,7 @@
     "pr": "🤖  Generated with deez nutz"
   },
   "permissions": {
+    "defaultMode": "auto",
     "allow": [
       "Bash(ssh cdaws *)",
       "Bash(ssh.exe cdaws *)",
@@ -105,6 +106,8 @@
       "WebFetch(domain:openziti.discourse.group)"
     ],
     "deny": [
+      "Artifact",
+      "Artifact(*)",
       "AskUserQuestion",
       "ShareOnboardingGuide",
       "SendFeedback",
@@ -150,156 +153,146 @@
   "hooks": {
     "Notification": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event notification",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
+            "async": true,
             "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event tool-end",
-            "timeout": 5,
-            "async": true
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "PostToolUseFailure": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
+            "async": true,
             "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event tool-failed",
-            "timeout": 5,
-            "async": true
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "PreCompact": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe session --event compact",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
-            "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event permission",
-            "timeout": 86400
-          },
-          {
-            "type": "command",
-            "command": "/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -File C:/Users/claude/.claude/hooks/pre-tool-use-hook.ps1",
-            "timeout": 5
-          },
-          {
-            "type": "command",
-            "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event tool-start",
-            "timeout": 5
+            "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event pre-tool-all",
+            "timeout": 86400,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "SessionEnd": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe session --event end",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "SessionStart": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe session --event start",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "Stop": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe turn --event end",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "SubagentStart": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event subagent-start",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "SubagentStop": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event subagent-end",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ],
     "UserPromptSubmit": [
       {
-        "matcher": "",
         "hooks": [
           {
-            "type": "command",
             "command": "pwsh -NoProfile -File C:/Users/claude/.claude/hooks/filler-guard.ps1",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           },
           {
-            "type": "command",
             "command": "C:/Users/claude/.atrium/bin/atrium.exe hook --event prompt",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           },
           {
-            "type": "command",
             "command": "D:/git/github/dovholuknf/dotfiles/claude/tools/clint/build.claude/clint.exe rw",
-            "timeout": 5
+            "timeout": 15,
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": ""
       }
     ]
   },

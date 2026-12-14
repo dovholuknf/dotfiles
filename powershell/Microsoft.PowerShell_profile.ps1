@@ -209,7 +209,7 @@ add-dotnet
 add-linux_commands
 add-dotagents
 add-python
-add-docker
+# add-docker   # off: moving to wslc. Run add-docker by hand to point at WSL dockerd on 2375.
 dedupe-path
 
 
@@ -220,8 +220,9 @@ dedupe-path
 
 # startup nudge: warn if the local MCP gateway isn't running. Process-name check
 # (port-agnostic, ~ms). clint-only -- the claude account can't see a gateway
-# clint started, so this lives here, not in shared common-tools.
-if (-not (Get-Process -Name mcp-gateway -ErrorAction SilentlyContinue)) {
+# clint started, so this lives here, not in shared common-tools. Set MCP_GATEWAY_EXPECTED
+# (user env var) only on the box that runs the gateway.
+if ($env:MCP_GATEWAY_EXPECTED -and -not (Get-Process -Name mcp-gateway -ErrorAction SilentlyContinue)) {
     Write-Host "mcp-gateway not running -- run 'mcp-start-mcp-gateway' to serve MCP tools locally" -ForegroundColor DarkYellow
 }
 

@@ -1783,6 +1783,13 @@ switch ($Command) {
         }
 
         if (-not (Test-LocalBranchExists $ctx.Src $Target)) {
+            # A repo whose origin has no main yet (local-only start commit) still gets worktrees off local main.
+            $base = 'origin/main'
+            & git -C $ctx.Src rev-parse --verify --quiet $base 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Color "origin/main not found -- branching off local main" Yellow
+                $base = 'main'
+            }
             if ($From) {
                 Invoke-Git $ctx.Src @('branch','--no-track',$Target,$From)
             } elseif (Test-RemoteBranchExists $ctx.Src $Target) {
@@ -1799,11 +1806,11 @@ switch ($Command) {
                 if ($LASTEXITCODE -eq 0) {
                     Invoke-Git $ctx.Src @('branch','--track',$Target,"origin/$Target")
                 } else {
-                    Write-Color "remote branch '$Target' could not be fetched -- branching off origin/main" Yellow
-                    Invoke-Git $ctx.Src @('branch','--no-track',$Target,'origin/main')
+                    Write-Color "remote branch '$Target' could not be fetched -- branching off $base" Yellow
+                    Invoke-Git $ctx.Src @('branch','--no-track',$Target,$base)
                 }
             } else {
-                Invoke-Git $ctx.Src @('branch','--no-track',$Target,'origin/main')
+                Invoke-Git $ctx.Src @('branch','--no-track',$Target,$base)
             }
         } else {
             # branch exists locally -- reconcile with remote so we don't silently
